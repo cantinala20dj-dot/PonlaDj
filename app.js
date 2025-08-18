@@ -51,10 +51,11 @@ sendBtn.addEventListener("click", async () => {
 
   try {
     await addDoc(collection(db, "requests"), {
-      song, artist, spotifyId,
-      status: "pending",
-      unitId: UNIT_ID,                 // << DJ como "unidad"
-      timestamp: serverTimestamp()
+  song, artist, spotifyId,
+  status: "pending",
+  djId: BRAND.djId,       // ← guarda por DJ
+  timestamp: serverTimestamp()
+});
     });
     status.textContent = "✅ Enviado con éxito. ¡Dale like a nuestro Instagram!";
     if (window._toast) window._toast("✅ ¡Solicitud enviada!");
