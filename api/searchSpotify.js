@@ -1,5 +1,4 @@
-// /api/searchSpotify.js — Requiere SPOTIFY_CLIENT_ID / SPOTIFY_CLIENT_SECRET en Vercel
-
+// api/searchSpotify.js — requiere SPOTIFY_CLIENT_ID / SPOTIFY_CLIENT_SECRET en Vercel
 let cachedToken = null;
 let tokenExpiresAt = 0;
 
@@ -37,7 +36,10 @@ export default async function handler(req, res) {
     const sp = await fetch(`https://api.spotify.com/v1/search?type=track&limit=8&q=${encodeURIComponent(q)}`, {
       headers: { Authorization: `Bearer ${token}` }
     });
-    if (!sp.ok) return res.status(200).json({ results: [] });
+    if (!sp.ok) {
+      const txt = await sp.text().catch(()=> "");
+      return res.status(200).json({ results: [], error: "spotify_search_failed", details: txt });
+    }
 
     const json = await sp.json();
     const items = (json.tracks && json.tracks.items) || [];
@@ -50,7 +52,7 @@ export default async function handler(req, res) {
     res.setHeader("Access-Control-Allow-Origin", "*");
     return res.status(200).json({ results });
   } catch (e) {
-    console.error("Spotify error:", e);
-    return res.status(200).json({ results: [] });
+    console.error(e);
+    return res.status(200).json({ results: [], error: e.message });
   }
 }
