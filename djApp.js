@@ -1,4 +1,4 @@
-// Panel DJ (PonlaDj). Filtra por ?dj= (unitId). Pass fija: Dj20cantina. Bloqueo por djs/{djId}.blocked
+// Panel DJ (PonlaDj). Filtra por ?dj= (unitId). Password por DJ desde Firestore (fallback: Dj20cantina). Bloqueo en tiempo real.
 
 import { BRAND, UNIT_ID } from "./branding.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
@@ -24,25 +24,36 @@ const requestsList = document.getElementById("requests");
 const blockNotice = document.getElementById("blockNotice");
 
 let isBlocked = false;
+let djPassword = "Dj20cantina"; // fallback global
+
+// Lee en tiempo real el doc del DJ: djs/{djId} para bloqueo y contraseña
 onDocSnapshot(doc(db, "djs", UNIT_ID), (snap) => {
-  isBlocked = !!(snap.exists() && snap.data()?.blocked === true);
+  const d = snap.exists() ? snap.data() : {};
+  isBlocked  = !!d.blocked;
+  djPassword = (d.password && String(d.password).trim()) || "Dj20cantina";
   if (blockNotice) blockNotice.style.display = isBlocked ? "block" : "none";
   loginBtn.disabled = isBlocked;
-  djPass.disabled = isBlocked;
-}, (err)=>{ console.error("DJ block read error", err); });
+  djPass.disabled   = isBlocked;
+}, (err)=>{ console.error("DJ block/password read error", err); });
 
-function tsToMillis(ts){ if(!ts) return 0; if(typeof ts==="number") return ts; if(ts instanceof Date) return ts.getTime(); if(typeof ts.toMillis==="function") return ts.toMillis(); return 0; }
+function tsToMillis(ts){
+  if(!ts) return 0;
+  if(typeof ts==="number") return ts;
+  if(ts instanceof Date) return ts.getTime();
+  if(typeof ts.toMillis==="function") return ts.toMillis();
+  return 0;
+}
 
 loginBtn.addEventListener("click", async () => {
   if (isBlocked) return alert(`Panel bloqueado para el DJ: ${UNIT_ID}.`);
 
   const val = (djPass.value || "").trim();
-  if (val !== "Dj20cantina") return alert("Contraseña incorrecta");
+  if (val !== djPassword) return alert("Contraseña incorrecta");
 
   const q = query(
-  collection(db, "requests"),
-  where("djId", "==", BRAND.djId),
-  where("status", "==", "pending")
+    collection(db, "requests"),
+    where("unitId", "==", UNIT_ID),
+    where("status", "==", "pending")
   );
 
   onSnapshot(q, (snapshot) => {
@@ -59,7 +70,11 @@ loginBtn.addEventListener("click", async () => {
 
       if (!groups.has(key)) {
         groups.set(key, {
-          docs: [], song: name, artist: artist, spotifyId: d.spotifyId || null, lastTs: 0
+          docs: [],
+          song: name,
+          artist: artist,
+          spotifyId: d.spotifyId || null,
+          lastTs: 0
         });
       }
       const g = groups.get(key);
@@ -98,12 +113,16 @@ loginBtn.addEventListener("click", async () => {
       const btnPlayed = document.createElement("button");
       btnPlayed.textContent = "Reproducida";
       btnPlayed.className = "btn"; btnPlayed.style.marginLeft = "10px";
-      btnPlayed.onclick = async () => { await Promise.all(g.docs.map((d)=> updateDoc(doc(db, "requests", d.id), { status: "played" }))); };
+      btnPlayed.onclick = async () => {
+        await Promise.all(g.docs.map((d)=> updateDoc(doc(db, "requests", d.id), { status: "played" })));
+      };
 
       const btnRejected = document.createElement("button");
       btnRejected.textContent = "Rechazada";
       btnRejected.className = "btn secondary"; btnRejected.style.marginLeft = "8px";
-      btnRejected.onclick = async () => { await Promise.all(g.docs.map((d)=> updateDoc(doc(db, "requests", d.id), { status: "rejected" }))); };
+      btnRejected.onclick = async () => {
+        await Promise.all(g.docs.map((d)=> updateDoc(doc(db, "requests", d.id), { status: "rejected" })));
+      };
 
       li.appendChild(btnPlayed);
       li.appendChild(btnRejected);
