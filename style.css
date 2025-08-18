@@ -56,3 +56,18 @@ input[type="text"]:focus{border-color:#3b3d49; box-shadow:0 0 0 3px rgba(255,62,
 }
 .show{display:block; animation:pop .18s ease-out}
 @keyframes pop{from{transform:translateX(-50%) scale(.98); opacity:.7} to{transform:translateX(-50%) scale(1); opacity:1}}
+
+/* Dropdown de sugerencias */
+#suggestions{
+  position:absolute; top:100%; left:0; right:0;
+  background:#0f1015; border:1px solid #292a33; border-top:none;
+  border-radius:0 0 10px 10px; z-index:20; list-style:none;
+  margin:0; padding:0; max-height:260px; overflow:auto; display:none;
+}
+#suggestions li{ padding:10px 12px; cursor:pointer; border-top:1px solid #1f2028 }
+#suggestions li:hover, #suggestions li.active{ background:#151621 }
+
+/* Logo */
+.logo {
+  width:120px; height:auto; margin-bottom:10px;
+}
