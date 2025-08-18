@@ -40,9 +40,9 @@ loginBtn.addEventListener("click", async () => {
   if (val !== "Dj20cantina") return alert("Contraseña incorrecta");
 
   const q = query(
-    collection(db, "requests"),
-    where("unitId", "==", UNIT_ID),
-    where("status", "==", "pending")
+  collection(db, "requests"),
+  where("djId", "==", BRAND.djId),
+  where("status", "==", "pending")
   );
 
   onSnapshot(q, (snapshot) => {
