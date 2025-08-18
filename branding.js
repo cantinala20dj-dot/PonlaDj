@@ -1,7 +1,7 @@
 // branding.js — Configuración de marca y DJ
 const BRAND = {
   name: "PonlaDj",
-  logo: "/assets/logo.png", // cambia tu logo en /public/assets/logo.png
+  logo: "/PonlaDJlogo.png", // cambia tu logo en /public/assets/logo.png
   instagramUrl: "https://instagram.com/ponladj", // editable
   djId: "general" // se puede sobrescribir con ?dj=John
 };
