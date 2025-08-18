@@ -3,8 +3,48 @@
 <head>
   <meta charset="UTF-8" />
   <title>Dashboard de DJs — PonlaDj</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="stylesheet" href="style.css" />
   <style>
+    /* ====== Login overlay ====== */
+    .gate{
+      position:fixed; inset:0; z-index:9999; display:flex; align-items:center; justify-content:center;
+      background:
+        radial-gradient(1200px 600px at 10% -10%, #1b2030 0%, transparent 60%),
+        radial-gradient(900px 500px at 110% -10%, #271b2a 0%, transparent 60%),
+        linear-gradient(180deg, #101016 0%, #0f0f12 100%);
+    }
+    .gate-card{
+      width:100%; max-width:380px; background:#171821; border:1px solid #2a2b35; border-radius:14px;
+      padding:22px 20px; box-shadow:0 20px 60px rgba(0,0,0,.45); text-align:center;
+    }
+    .gate-logo{
+      width:72px; height:72px; border-radius:12px; border:1px solid #2c2d36; object-fit:cover; margin:0 auto 10px;
+    }
+    .gate h2{ margin:6px 0 4px; font-size:20px; color:#ececec }
+    .gate p{ margin:0 0 14px; color:#b3b3b9; font-size:13px }
+
+    .pass-wrap{ position:relative; display:flex; }
+    .pass-wrap input{
+      flex:1; padding:12px 40px 12px 12px; border-radius:10px; border:1px solid #2a2b35;
+      background:#0f1015; color:#eee; outline:none; font-size:15px;
+    }
+    .pass-wrap input:focus{ border-color:#3b3d49; box-shadow:0 0 0 3px rgba(255,62,127,.15) }
+    .eye-toggle{
+      position:absolute; right:8px; top:50%; transform:translateY(-50%);
+      background:transparent; border:none; cursor:pointer; padding:4px; display:flex; align-items:center; justify-content:center;
+    }
+    .eye-toggle svg{ width:18px; height:18px; opacity:.9; color:#cbd5e1 }
+
+    .gate-btn{
+      margin-top:12px; width:100%;
+      display:inline-flex; align-items:center; justify-content:center; gap:8px;
+      background:linear-gradient(135deg, #ff3e7f, #ff7a59); color:#fff; border:none; border-radius:10px;
+      padding:12px 16px; font-weight:600; cursor:pointer;
+    }
+    .gate-err{ margin-top:10px; color:#ffb4b4; font-size:13px; min-height:18px; }
+
+    /* ====== Tabla y cabecera del dashboard ====== */
     body{ align-items:flex-start; justify-content:flex-start; }
     .container{ max-width:1100px; }
     table{ width:100%; border-collapse: collapse; }
@@ -21,19 +61,32 @@
   </style>
 </head>
 <body>
-  <script>
-    // Contraseña fija para entrar al Dashboard
-    const DASHBOARD_PASSWORD = "1985";
 
-    // Solicita contraseña al abrir la página
-    const userPass = prompt("🔒 Ingresa la contraseña para acceder al Dashboard:");
+  <!-- ============ LOGIN BONITO (overlay) ============ -->
+  <div class="gate" id="gate" style="display:none;">
+    <div class="gate-card">
+      <img id="gateLogo" class="gate-logo" alt="Logo">
+      <h2>Acceso al Dashboard</h2>
+      <p>Ingresa la contraseña de administración</p>
+      <div class="pass-wrap">
+        <input id="gatePass" type="password" placeholder="Contraseña" autocomplete="current-password"/>
+        <button class="eye-toggle" id="toggleGatePass" type="button" aria-label="Mostrar/Ocultar contraseña">
+          <svg id="eyeOpen" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z" stroke-width="2"/>
+            <circle cx="12" cy="12" r="3" stroke-width="2"/>
+          </svg>
+          <svg id="eyeClosed" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="display:none">
+            <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20C5 20 1 12 1 12a20.29 20.29 0 0 1 5.06-6.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a20.3 20.3 0 0 1-3.22 4.49M1 1l22 22" stroke-width="2"/>
+          </svg>
+        </button>
+      </div>
+      <button class="gate-btn" id="gateBtn">Entrar</button>
+      <div class="gate-err" id="gateErr"></div>
+    </div>
+  </div>
 
-    if (userPass !== DASHBOARD_PASSWORD) {
-      alert("❌ Acceso denegado. Contraseña incorrecta.");
-      window.location.href = "index.html"; // Redirige si falla
-    }
-  </script>
-  <main class="container">
+  <!-- ============ CONTENIDO REAL DEL DASHBOARD ============ -->
+  <main class="container" id="dashRoot" style="visibility:hidden;">
     <header class="header">
       <img id="logo" alt="Logo">
       <div>
@@ -48,7 +101,18 @@
         <input id="djId"   placeholder="ID (ej: 0001 o dj-reet) — requerido"/>
         <input id="djName" placeholder="Nombre (ej: DJ Reet)"/>
         <input id="djIG"   placeholder="Instagram URL (opcional)"/>
-        <input id="djPass" placeholder="Contraseña del DJ (opcional)"/>
+        <span class="pass-wrap">
+          <input id="djPass" type="password" placeholder="Contraseña del DJ (opcional)"/>
+          <button class="eye-toggle" id="togglePass" type="button" aria-label="Mostrar/Ocultar contraseña">
+            <svg id="eyeOpen2" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z" stroke-width="2"/>
+              <circle cx="12" cy="12" r="3" stroke-width="2"/>
+            </svg>
+            <svg id="eyeClosed2" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="display:none">
+              <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20C5 20 1 12 1 12a20.29 20.29 0 0 1 5.06-6.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a20.3 20.3 0 0 1-3.22 4.49M1 1l22 22" stroke-width="2"/>
+            </svg>
+          </button>
+        </span>
         <button class="btn" id="saveDj">Guardar</button>
       </div>
       <div class="hint">
@@ -80,17 +144,55 @@
       getFirestore, collection, onSnapshot, doc, setDoc, updateDoc, deleteDoc, getDoc
     } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
 
-    // Branding básico
+    /* ====== Branding (logo y nombre) ====== */
     (function(){
       const logo = document.getElementById("logo");
-      if (logo){
-        logo.src = "/assets/logo.png";
-        logo.onerror = ()=>{ logo.src = "/logo.png"; };
-      }
+      const gateLogo = document.getElementById("gateLogo");
+      const setLogo = (img)=>{ if (img){ img.src="/assets/logo.png"; img.onerror=()=>{ img.src="/logo.png"; }; } };
+      setLogo(logo); setLogo(gateLogo);
       document.querySelectorAll("[data-brand-name]").forEach(el=> el.textContent="PonlaDj");
     })();
 
-    // Firebase (init seguro)
+    /* ====== Login bonito (1985) con sessionStorage ====== */
+    const DASH_PASS = "1985";
+    const gate = document.getElementById("gate");
+    const dashRoot = document.getElementById("dashRoot");
+    const gatePass = document.getElementById("gatePass");
+    const gateBtn  = document.getElementById("gateBtn");
+    const gateErr  = document.getElementById("gateErr");
+    const eyeOpen  = document.getElementById("eyeOpen");
+    const eyeClosed= document.getElementById("eyeClosed");
+    document.getElementById("toggleGatePass")?.addEventListener("click", ()=>{
+      const showing = gatePass.type === "text";
+      gatePass.type = showing ? "password" : "text";
+      eyeOpen.style.display = showing ? "" : "none";
+      eyeClosed.style.display = showing ? "none" : "";
+    });
+
+    function showGate(){
+      gate.style.display = "flex";
+      dashRoot.style.visibility = "hidden";
+      setTimeout(()=> gatePass?.focus(), 10);
+    }
+    function enter(){
+      gate.style.display = "none";
+      dashRoot.style.visibility = "visible";
+    }
+    function tryLogin(){
+      const v = (gatePass.value||"").trim();
+      if (v !== DASH_PASS){
+        gateErr.textContent = "Contraseña incorrecta";
+        return;
+      }
+      sessionStorage.setItem("dashboard_ok","1");
+      enter();
+    }
+    gateBtn?.addEventListener("click", tryLogin);
+    gatePass?.addEventListener("keydown", (e)=>{ if(e.key==="Enter") tryLogin(); });
+
+    if (sessionStorage.getItem("dashboard_ok")==="1"){ enter(); } else { showGate(); }
+
+    /* ====== Firebase (init seguro) ====== */
     const firebaseConfig = {
       apiKey: "AIzaSyAJGgPddVWwKytKv8GlPvZ27vkqZfod-4U",
       authDomain: "dj-cantina-20.firebaseapp.com",
@@ -102,23 +204,26 @@
     const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
     const db  = getFirestore(app);
 
-    // DOM
+    /* ====== Formulario crear/actualizar DJ ====== */
     const tbody   = document.getElementById("tbody");
     const saveBtn = document.getElementById("saveDj");
     const djId    = document.getElementById("djId");
     const djName  = document.getElementById("djName");
     const djIG    = document.getElementById("djIG");
     const djPass  = document.getElementById("djPass");
+    const eyeOpen2   = document.getElementById("eyeOpen2");
+    const eyeClosed2 = document.getElementById("eyeClosed2");
+    document.getElementById("togglePass")?.addEventListener("click", ()=>{
+      const showing = djPass.type === "text";
+      djPass.type = showing ? "password" : "text";
+      eyeOpen2.style.display = showing ? "" : "none";
+      eyeClosed2.style.display = showing ? "none" : "";
+    });
 
-    // Utilidades de validación
     const idRegex = /^[a-zA-Z0-9_-]+$/;
-    function isValidId(id){ return idRegex.test(id); }
-    function isValidUrl(url){
-      if (!url) return true;
-      try{ new URL(url); return true; }catch{ return false; }
-    }
+    const isValidId = (id)=> idRegex.test(id);
+    const isValidUrl = (url)=>{ if(!url) return true; try{ new URL(url); return true; } catch{ return false; } };
 
-    // Crear/actualizar DJ con validaciones y control de duplicado
     saveBtn.onclick = async ()=>{
       let id = (djId.value||"").trim();
       if (!id) return alert("El ID es obligatorio.");
@@ -149,15 +254,14 @@
         instagramUrl: ig || "",
         blocked: snap.exists() ? !!(snap.data()||{}).blocked : false
       };
-      if (pass) payload.password = pass; // solo si escribiste una
+      if (pass) payload.password = pass;
 
       await setDoc(ref, payload, { merge: true });
-
       djId.value = djName.value = djIG.value = djPass.value = "";
       alert(exists ? "DJ actualizado" : "DJ creado");
     };
 
-    // Tabla + Acciones
+    /* ====== Tabla + Acciones ====== */
     onSnapshot(collection(db,"djs"), (snap)=>{
       tbody.innerHTML = "";
       const base = location.origin;
@@ -202,12 +306,12 @@
         };
       });
 
-      // Cambiar contraseña (set o limpiar)
+      // Cambiar contraseña
       tbody.querySelectorAll('button[data-pass]').forEach(btn=>{
         btn.onclick = async (e)=>{
           const id = e.target.getAttribute("data-pass");
           const newPass = prompt(`Nueva contraseña para "${id}" (deja en blanco para quitarla):`, "");
-          if (newPass === null) return; // cancel
+          if (newPass === null) return;
           const payload = {};
           if (String(newPass).trim() === "") payload.password = ""; else payload.password = String(newPass).trim();
           await updateDoc(doc(db,"djs",id), payload);
@@ -219,7 +323,7 @@
       tbody.querySelectorAll('button[data-del]').forEach(btn=>{
         btn.onclick = async (e)=>{
           const id = e.target.getAttribute("data-del");
-          if (!confirm(`¿Borrar DJ "${id}"? Esto eliminará solo el registro del DJ (no las solicitudes).`)) return;
+          if (!confirm(`¿Borrar DJ "${id}"? Esto elimina solo el registro del DJ (no las solicitudes).`)) return;
           await deleteDoc(doc(db,"djs",id));
         };
       });
