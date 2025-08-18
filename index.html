@@ -2,49 +2,46 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PonlaDj — Pide tu canción</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <main class="container">
-    <header class="header">
-      <img id="logo" alt="Logo">
-      <div>
-        <h1 data-brand-name>PonlaDj</h1>
-        <p>Solicita tu canción — DJ: <strong id="unitTag">general</strong></p>
-      </div>
-    </header>
+  <div class="container">
+    <!-- Logo -->
+    <img src="logo.png" alt="Logo PonlaDj" class="logo" />
 
-    <section class="card">
-      <div class="input-row">
-        <input type="text" id="songSearch" placeholder="Escribe tu canción o artista… (búsqueda Spotify)" autocomplete="off" />
-        <ul id="suggestions"></ul>
-      </div>
-      <div style="display:flex; gap:8px; margin-top:12px;">
-        <button class="btn" id="sendSong">Enviar canción</button>
-        <a class="btn secondary" data-ig target="_blank" rel="noopener">❤️ Síguenos en Instagram</a>
-      </div>
-      <div class="status" id="status"></div>
-    </section>
+    <!-- Marca -->
+    <h1 class="brand">PonlaDj</h1>
+    <p class="subtitle">Solicita tu canción — DJ: <span id="djName">0001</span></p>
 
-    <div class="footer">
-      <span>Powered by Spotify + Firebase</span>
-      <a href="dj.html">🎧 Panel del DJ</a>
+    <!-- Input con sugerencias -->
+    <div class="input-wrapper" style="position:relative;">
+      <input 
+        type="text" 
+        id="songSearch" 
+        placeholder="Escribe tu canción o artista…" 
+        autocomplete="off"
+      />
+      <!-- Lista desplegable -->
+      <ul id="suggestions"></ul>
     </div>
-  </main>
 
-  <div class="toast" id="toast">✅ ¡Solicitud enviada!</div>
+    <!-- Botones -->
+    <button class="btn" id="sendSong">Enviar canción</button>
+    <a href="https://instagram.com/ponladj" target="_blank" class="btn instagram">
+      ❤️ Síguenos en Instagram
+    </a>
 
+    <!-- Estado -->
+    <div class="status" id="status"></div>
+
+    <!-- Link al panel -->
+    <a href="/dj.html" class="dj-link">🎧 Panel del DJ</a>
+  </div>
+
+  <!-- Scripts -->
   <script type="module" src="branding.js"></script>
   <script type="module" src="app.js"></script>
-  <script>
-    function toast(msg){
-      const t=document.getElementById('toast'); t.textContent=msg||'Listo'; t.classList.add('show');
-      setTimeout(()=>t.classList.remove('show'), 1800);
-    }
-    window._toast = toast;
-    const p = new URLSearchParams(location.search);
-    document.getElementById('unitTag').textContent = p.get('dj') || 'general';
-  </script>
 </body>
 </html>
