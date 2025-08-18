@@ -35,34 +35,40 @@
       </div>
     </header>
 
-    <section class="card">
-      <h3>Crear/editar DJ</h3>
-      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
-        <input id="djId" placeholder="ID (ej: dj-john)" />
-        <input id="djName" placeholder="Nombre (ej: DJ John)" />
-        <input id="djIG" placeholder="Instagram URL (opcional)" />
-        <input id="djPass" placeholder="Password (default Dj20cantina)" />
-        <button class="btn" id="saveDj">Guardar</button>
-      </div>
+  <section class="card">
+  <h2>Control de DJs</h2>
+  <ul id="djList"></ul>
+</section>
 
-      <h3>Listado de DJs</h3>
-      <table>
-        <thead>
-          <tr>
-            <th>DJ (id)</th>
-            <th>Nombre</th>
-            <th>Instagram</th>
-            <th>Bloqueo</th>
-            <th>Links rápidos</th>
-          </tr>
-        </thead>
-        <tbody id="tbody"></tbody>
-      </table>
-      <p class="small muted" style="margin-top:8px;">
-        Bloqueo = desactiva el acceso al panel del DJ en tiempo real.
-      </p>
-    </section>
-  </main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+import { getFirestore, collection, onSnapshot, updateDoc, doc } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
+
+const firebaseConfig = { /* tu config */ };
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+const djList = document.getElementById("djList");
+
+onSnapshot(collection(db, "djs"), (snapshot) => {
+  djList.innerHTML = "";
+  snapshot.forEach((docSnap) => {
+    const data = docSnap.data();
+    const li = document.createElement("li");
+    li.textContent = `${data.name} — ${data.active ? "🟢 Activo" : "🔴 Bloqueado"}`;
+
+    const toggleBtn = document.createElement("button");
+    toggleBtn.textContent = data.active ? "Desactivar" : "Activar";
+    toggleBtn.className = "btn";
+    toggleBtn.onclick = async () => {
+      await updateDoc(doc(db, "djs", docSnap.id), { active: !data.active });
+    };
+
+    li.appendChild(toggleBtn);
+    djList.appendChild(li);
+  });
+});
+
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
