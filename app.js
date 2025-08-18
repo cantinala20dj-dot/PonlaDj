@@ -16,20 +16,20 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
-// DOM
 const input = document.getElementById("songSearch");
 let suggestions = document.getElementById("suggestions");
 const sendBtn = document.getElementById("sendSong");
 const status = document.getElementById("status");
 
-// Si falta <ul>, lo creamos
+// Asegura <ul>
 if (!suggestions) {
   suggestions = document.createElement("ul");
   suggestions.id = "suggestions";
+  input.parentElement.style.position = "relative";
   input.parentElement.appendChild(suggestions);
 }
 
-// Recientes de Firebase
+// cache de recientes por DJ (fallback)
 let recent = [];
 onSnapshot(query(collection(db,"requests"), orderBy("timestamp","desc"), limit(150)), (snap)=>{
   recent = [];
@@ -46,43 +46,27 @@ onSnapshot(query(collection(db,"requests"), orderBy("timestamp","desc"), limit(1
 });
 
 function debounce(fn, wait){ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a), wait); } }
-async function getJSON(url){ try{ const r = await fetch(url); if(!r.ok) return null; return await r.json(); }catch(e){ console.error(e); return null; } }
+async function getJSON(url){ try{ const r = await fetch(url); if(!r.ok) return null; return await r.json(); }catch{ return null; } }
 
 async function fetchSuggestions(q){
-  console.log("[auto] buscando:", q);
-
-  // 1) Spotify
+  // Spotify primero
   const sp = await getJSON(`/api/searchSpotify?q=${encodeURIComponent(q)}`);
-  if (sp && Array.isArray(sp.results) && sp.results.length){
-    console.log("[auto] spotify:", sp.results);
-    return sp.results;
-  }
-
-  // 2) iTunes
+  if (sp && Array.isArray(sp.results) && sp.results.length) return sp.results;
+  // iTunes plan B
   const it = await getJSON(`/api/searchiTunes?q=${encodeURIComponent(q)}`);
-  if (it && Array.isArray(it.results) && it.results.length){
-    console.log("[auto] itunes:", it.results);
-    return it.results;
-  }
-
-  // 3) Recientes
-  const ql = q.toLowerCase();
-  const dedup = new Map();
+  if (it && Array.isArray(it.results) && it.results.length) return it.results;
+  // recientes
+  const ql = q.toLowerCase(); const dedup = new Map();
   recent.forEach(r=>{
     const hit = (r.name||"").toLowerCase().includes(ql) || (r.artist||"").toLowerCase().includes(ql);
-    if (hit){
-      const key = `${r.name}|||${r.artist}`.toLowerCase();
-      if (!dedup.has(key)) dedup.set(key, r);
-    }
+    if (hit){ const key = `${r.name}|||${r.artist}`.toLowerCase(); if (!dedup.has(key)) dedup.set(key,r); }
   });
-  const res = Array.from(dedup.values()).slice(0,8);
-  console.log("[auto] recientes:", res);
-  return res;
+  return Array.from(dedup.values()).slice(0,8);
 }
 
 function renderList(items){
   suggestions.innerHTML = "";
-  items.forEach((track)=>{
+  items.forEach(track=>{
     const li = document.createElement("li");
     li.textContent = `${track.name} — ${track.artist || "Artista desconocido"}`;
     li.addEventListener("click", ()=>{
@@ -104,10 +88,9 @@ input.addEventListener("input", debounce(async ()=>{
   suggestions.innerHTML = "";
   suggestions.style.display = "none";
   if (!q) return;
-
   const list = await fetchSuggestions(q);
   renderList(list || []);
-}, 150));
+}, 140));
 
 sendBtn.addEventListener("click", async ()=>{
   const song = input.value.trim();
@@ -119,7 +102,7 @@ sendBtn.addEventListener("click", async ()=>{
     await addDoc(collection(db, "requests"), {
       song, artist, spotifyId,
       status: "pending",
-      unitId: UNIT_ID,
+      unitId: UNIT_ID,              // ← CLAVE para que el DJ vea su cola
       timestamp: serverTimestamp()
     });
     status.textContent = "✅ Enviado con éxito. ¡Dale like a nuestro Instagram!";
@@ -127,7 +110,7 @@ sendBtn.addEventListener("click", async ()=>{
     input.value = ""; input.dataset.spotifyId = ""; input.dataset.artist = "";
     suggestions.innerHTML = ""; suggestions.style.display = "none";
   }catch(e){
-    console.error(e); status.textContent = "❌ Error al enviar, intenta de nuevo.";
+    console.error(e); status.textContent = "❌ Error al enviar (revisa Reglas de Firestore).";
   }
 });
 
