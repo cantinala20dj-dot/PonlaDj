@@ -14,7 +14,10 @@
     .header img#logo{ width:56px; height:56px; object-fit:cover; border-radius:12px; border:1px solid #2c2d36; }
     .muted{ color:#b3b3b9 }
     .inputs{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
-    .inputs input{ padding:10px 12px; border-radius:8px; border:1px solid #2a2b35; background:#0f1015; color:#eee; }
+    .inputs input{ padding:10px 12px; border-radius:8px; border:1px solid #2a2b35; background:#0f1015; color:#eee; min-width:220px; }
+    .btn.small{ padding:8px 10px; font-size:13px; }
+    .badge{ padding:3px 8px; border-radius:999px; font-size:12px; border:1px solid #2a2b35; }
+    .hint{ font-size:12px; color:#9aa0a6; margin-top:6px; }
   </style>
 </head>
 <body>
@@ -23,21 +26,25 @@
       <img id="logo" alt="Logo">
       <div>
         <h1 data-brand-name>PonlaDj</h1>
-        <p class="muted">Crear/activar/bloquear y borrar DJs.</p>
+        <p class="muted">Crear / bloquear / cambiar contraseña / borrar DJs.</p>
       </div>
     </header>
 
     <section class="card">
-      <h3>Crear DJ</h3>
+      <h3>Crear / Actualizar DJ</h3>
       <div class="inputs">
-        <input id="djId"   placeholder="ID (ej: 0001 o dj-reet)"/>
+        <input id="djId"   placeholder="ID (ej: 0001 o dj-reet) — requerido"/>
         <input id="djName" placeholder="Nombre (ej: DJ Reet)"/>
         <input id="djIG"   placeholder="Instagram URL (opcional)"/>
         <input id="djPass" placeholder="Contraseña del DJ (opcional)"/>
         <button class="btn" id="saveDj">Guardar</button>
       </div>
+      <div class="hint">
+        • ID permitido: letras, números, guiones y guion_bajo (ej. <code>0001</code>, <code>dj-reet</code>).  
+        • Si el ID ya existe, te preguntaremos si deseas actualizarlo.
+      </div>
 
-      <h3 style="margin-top:16px;">Listado</h3>
+      <h3 style="margin-top:18px;">Listado</h3>
       <table>
         <thead>
           <tr>
@@ -45,26 +52,23 @@
             <th>Nombre</th>
             <th>Instagram</th>
             <th>Bloqueo</th>
+            <th>Tiene pass</th>
             <th>Links</th>
-            <th>Eliminar</th>
+            <th>Acciones</th>
           </tr>
         </thead>
         <tbody id="tbody"></tbody>
       </table>
-      <p class="muted" style="margin-top:8px;">
-        *La contraseña por DJ se guarda en Firestore (campo <code>password</code>) pero no se muestra aquí por seguridad.
-        El panel del DJ actualmente usa la contraseña maestra <strong>Dj20cantina</strong>.
-      </p>
     </section>
   </main>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+    import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
     import {
-      getFirestore, collection, onSnapshot, doc, setDoc, updateDoc, deleteDoc
+      getFirestore, collection, onSnapshot, doc, setDoc, updateDoc, deleteDoc, getDoc
     } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
 
-    // branding mínimo p/ logo y marca
+    // Branding básico
     (function(){
       const logo = document.getElementById("logo");
       if (logo){
@@ -74,6 +78,7 @@
       document.querySelectorAll("[data-brand-name]").forEach(el=> el.textContent="PonlaDj");
     })();
 
+    // Firebase (init seguro)
     const firebaseConfig = {
       apiKey: "AIzaSyAJGgPddVWwKytKv8GlPvZ27vkqZfod-4U",
       authDomain: "dj-cantina-20.firebaseapp.com",
@@ -82,9 +87,10 @@
       messagingSenderId: "777157429108",
       appId: "1:777157429108:web:de2efae209dcca67228e21"
     };
-    const app = initializeApp(firebaseConfig);
+    const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
     const db  = getFirestore(app);
 
+    // DOM
     const tbody   = document.getElementById("tbody");
     const saveBtn = document.getElementById("saveDj");
     const djId    = document.getElementById("djId");
@@ -92,24 +98,54 @@
     const djIG    = document.getElementById("djIG");
     const djPass  = document.getElementById("djPass");
 
-    // Crear/actualizar DJ (incluye password)
-    saveBtn.onclick = async ()=>{
-      const id = (djId.value||"").trim().toLowerCase();
-      if (!id) return alert("ID requerido");
-      const payload = {
-        name:(djName.value||"").trim()||id,
-        instagramUrl:(djIG.value||"").trim()||"",
-        blocked:false
-      };
-      const pass = (djPass.value||"").trim();
-      if (pass) payload.password = pass;  // ← guarda contraseña si la escribiste
+    // Utilidades de validación
+    const idRegex = /^[a-zA-Z0-9_-]+$/;
+    function isValidId(id){ return idRegex.test(id); }
+    function isValidUrl(url){
+      if (!url) return true;
+      try{ new URL(url); return true; }catch{ return false; }
+    }
 
-      await setDoc(doc(db,"djs",id), payload, {merge:true});
+    // Crear/actualizar DJ con validaciones y control de duplicado
+    saveBtn.onclick = async ()=>{
+      let id = (djId.value||"").trim();
+      if (!id) return alert("El ID es obligatorio.");
+      id = id.toLowerCase();
+      if (!isValidId(id)) return alert('ID inválido. Usa solo letras, números, "-" o "_".');
+
+      const name = (djName.value||"").trim();
+      const ig   = (djIG.value||"").trim();
+      const pass = (djPass.value||"").trim();
+
+      if (ig && !isValidUrl(ig)) return alert("La URL de Instagram no es válida.");
+      if (pass && pass.length < 4){
+        const cont = confirm("La contraseña tiene menos de 4 caracteres. ¿Deseas continuar?");
+        if (!cont) return;
+      }
+
+      const ref = doc(db,"djs",id);
+      const snap = await getDoc(ref);
+      const exists = snap.exists();
+
+      if (exists){
+        const cont = confirm(`El DJ "${id}" ya existe. ¿Quieres ACTUALIZAR sus datos?`);
+        if (!cont) return;
+      }
+
+      const payload = {
+        name: name || id,
+        instagramUrl: ig || "",
+        blocked: snap.exists() ? !!(snap.data()||{}).blocked : false
+      };
+      if (pass) payload.password = pass; // solo si escribiste una
+
+      await setDoc(ref, payload, { merge: true });
+
       djId.value = djName.value = djIG.value = djPass.value = "";
-      alert("DJ guardado");
+      alert(exists ? "DJ actualizado" : "DJ creado");
     };
 
-    // Tabla + acciones
+    // Tabla + Acciones
     onSnapshot(collection(db,"djs"), (snap)=>{
       tbody.innerHTML = "";
       const base = location.origin;
@@ -119,6 +155,7 @@
         const name = d.name || id;
         const ig = d.instagramUrl || "";
         const blocked = !!d.blocked;
+        const hasPass = !!(d.password && String(d.password).trim());
 
         const tr = document.createElement("tr");
         tr.innerHTML = `
@@ -131,17 +168,21 @@
               <span class="slider"></span>
             </label>
           </td>
+          <td><span class="badge">${hasPass ? "Sí" : "No"}</span></td>
           <td class="row-actions">
-            <a class="btn secondary" href="${base}/index.html?dj=${id}${ig?`&ig=${encodeURIComponent(ig)}`:""}" target="_blank">🎵 Público</a>
-            <a class="btn secondary" href="${base}/dj.html?dj=${id}" target="_blank">🎧 Panel</a>
-            <a class="btn secondary" href="${base}/history.html?dj=${id}" target="_blank">📊 Historial</a>
+            <a class="btn secondary small" href="${base}/index.html?dj=${id}${ig?`&ig=${encodeURIComponent(ig)}`:""}" target="_blank">🎵 Público</a>
+            <a class="btn secondary small" href="${base}/dj.html?dj=${id}" target="_blank">🎧 Panel</a>
+            <a class="btn secondary small" href="${base}/history.html?dj=${id}" target="_blank">📊 Historial</a>
           </td>
-          <td><button class="btn" data-del="${id}">Borrar</button></td>
+          <td class="row-actions">
+            <button class="btn small" data-pass="${id}">Cambiar pass</button>
+            <button class="btn small" data-del="${id}">Borrar</button>
+          </td>
         `;
         tbody.appendChild(tr);
       });
 
-      // Toggle bloqueo
+      // Bloquear/Desbloquear
       tbody.querySelectorAll('input[data-toggle]').forEach(chk=>{
         chk.onchange = async (e)=>{
           const id = e.target.getAttribute("data-toggle");
@@ -149,11 +190,24 @@
         };
       });
 
+      // Cambiar contraseña (set o limpiar)
+      tbody.querySelectorAll('button[data-pass]').forEach(btn=>{
+        btn.onclick = async (e)=>{
+          const id = e.target.getAttribute("data-pass");
+          const newPass = prompt(`Nueva contraseña para "${id}" (deja en blanco para quitarla):`, "");
+          if (newPass === null) return; // cancel
+          const payload = {};
+          if (String(newPass).trim() === "") payload.password = ""; else payload.password = String(newPass).trim();
+          await updateDoc(doc(db,"djs",id), payload);
+          alert("Contraseña actualizada.");
+        };
+      });
+
       // Borrar DJ
       tbody.querySelectorAll('button[data-del]').forEach(btn=>{
         btn.onclick = async (e)=>{
           const id = e.target.getAttribute("data-del");
-          if (!confirm(`¿Borrar DJ "${id}"?`)) return;
+          if (!confirm(`¿Borrar DJ "${id}"? Esto eliminará solo el registro del DJ (no las solicitudes).`)) return;
           await deleteDoc(doc(db,"djs",id));
         };
       });
