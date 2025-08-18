@@ -2,47 +2,35 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>PonlaDj — Pide tu canción</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PonlaDj</title>
   <link rel="stylesheet" href="style.css" />
-  <style>
-    /* Garantiza tamaño del logo aunque tu CSS externo cambie */
-    .header img#logo{
-      width:56px; height:56px; object-fit:cover; border-radius:12px;
-      border:1px solid #2c2d36;
-    }
-    /* Si tu CSS no tiene contenedor relativo para el dropdown */
-    .input-row{ position:relative; }
-  </style>
 </head>
 <body>
   <main class="container">
-    <!-- Encabezado con logo y nombre -->
-    <header class="header">
-      <img id="logo" alt="Logo"> <!-- branding.js pondrá /assets/logo.png -->
-      <div>
-        <h1 data-brand-name>PonlaDj</h1>
-        <p>Solicita tu canción — DJ: <strong id="unitTag">general</strong></p>
-      </div>
-    </header>
-
-    <!-- Tarjeta principal -->
     <section class="card">
-      <div class="input-row">
-        <!-- IDs EXACTOS que usa app.js -->
+      <img src="logo.png" alt="Logo" class="logo" />
+
+      <h1>PonlaDj</h1>
+      <p>Solicita tu canción — DJ: <span id="djName">0001</span></p>
+
+      <!-- Campo de búsqueda -->
+      <div class="input-row" style="position:relative;">
         <input
           type="text"
           id="songSearch"
           placeholder="Escribe tu canción o artista…"
           autocomplete="off"
         />
-        <!-- Lista de sugerencias (dropdown) -->
         <ul id="suggestions"></ul>
       </div>
 
+      <!-- Botones -->
       <div style="display:flex; gap:8px; margin-top:12px;">
         <button class="btn" id="sendSong">Enviar canción</button>
-        <a class="btn secondary" data-ig target="_blank" rel="noopener">❤️ Síguenos en Instagram</a>
+        <a class="btn secondary" data-ig target="_blank" rel="noopener">
+          ❤️ Síguenos en Instagram
+        </a>
       </div>
 
       <div class="status" id="status"></div>
@@ -54,18 +42,19 @@
     </div>
   </main>
 
+  <!-- Toast de éxito -->
   <div class="toast" id="toast">✅ ¡Solicitud enviada!</div>
 
-  <!-- Scripts: branding pone logo, nombre del DJ e Instagram -->
-  <script type="module" src="branding.js"></script>
-  <!-- Tu lógica de autocompletado y envío -->
-  <script type="module" src="app.js"></script>
-
+  <!-- Scripts -->
+  <script type="module" src="branding.js?v=3"></script>
+  <script type="module" src="app.js?v=3"></script>
   <script>
-    // Toast de éxito (lo usa app.js)
+    // Toast rápido
     function toast(msg){
-      const t=document.getElementById('toast'); t.textContent=msg||'Listo';
-      t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 1800);
+      const t=document.getElementById("toast");
+      t.textContent=msg||"Listo";
+      t.classList.add("show");
+      setTimeout(()=>t.classList.remove("show"),1800);
     }
     window._toast = toast;
   </script>
