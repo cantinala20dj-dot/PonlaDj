@@ -3,54 +3,38 @@
 <head>
   <meta charset="UTF-8" />
   <title>Dashboard de DJs — PonlaDj</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
   <style>
-    body{ font-family:"Poppins", system-ui, -apple-system, Segoe UI, Roboto, Arial; align-items:flex-start; justify-content:flex-start; }
+    body{ align-items:flex-start; justify-content:flex-start; }
     .container{ max-width:1100px; }
     table{ width:100%; border-collapse: collapse; }
-    th, td{ border:1px solid #2a2b35; padding:8px; font-size:14px; vertical-align: top; }
-    th{ background:#1b1c23; color:#e8e8ee; text-align:left; }
-    .switch{ position:relative; display:inline-block; width:46px; height:24px; }
-    .switch input{ opacity:0; width:0; height:0; }
-    .slider{ position:absolute; cursor:pointer; inset:0; background:#444; transition:.2s; border-radius:999px; }
-    .slider:before{ position:absolute; content:""; height:18px; width:18px; left:3px; top:3px; background:white; transition:.2s; border-radius:50%; }
-    input:checked + .slider{ background:#22c55e; }
-    input:checked + .slider:before{ transform:translateX(22px); }
+    th, td{ border:1px solid #2a2b35; padding:8px; font-size:14px; }
+    th{ background:#1b1c23; text-align:left; }
     .row-actions{ display:flex; gap:8px; flex-wrap:wrap; }
-    .row-actions a, .row-actions button{ font-size:12px; }
+    .header img#logo{ width:56px; height:56px; object-fit:cover; border-radius:12px; border:1px solid #2c2d36; }
     .muted{ color:#b3b3b9 }
-    .small{ font-size:12px; }
-    .form-row{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
-    .form-row input{ background:#121218; color:#ececec; border:1px solid #2a2b35; border-radius:10px; padding:10px 12px; }
-    .error{ margin:8px 0; color:#ffb4b4; display:none; }
   </style>
 </head>
 <body>
   <main class="container">
     <header class="header">
-      <img id="logo" alt="Logo" src="/assets/logo.png">
+      <img id="logo" alt="Logo">
       <div>
         <h1 data-brand-name>PonlaDj</h1>
-        <p class="muted">Crea/edita DJs, activa/desactiva acceso y copia links rápidos</p>
+        <p class="muted">Activa/Desactiva y borra DJs. Links rápidos.</p>
       </div>
     </header>
 
     <section class="card">
-      <h3>Crear / editar DJ</h3>
-      <div class="form-row">
-        <input id="djId"   placeholder="ID (ej: dj-reet)" />
-        <input id="djName" placeholder="Nombre (ej: DJ Reet)" />
-        <input id="djIG"   placeholder="Instagram URL (opcional)" />
-        <input id="djPass" placeholder="Password (opcional; si vacío usa 'Dj20cantina')" />
+      <h3>Crear DJ</h3>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+        <input id="djId"   placeholder="ID (ej: 0001 o dj-reet)"/>
+        <input id="djName" placeholder="Nombre (ej: DJ Reet)"/>
+        <input id="djIG"   placeholder="Instagram URL (opcional)"/>
         <button class="btn" id="saveDj">Guardar</button>
-        <button class="btn secondary" id="cancelEdit" style="display:none;">Cancelar</button>
       </div>
-      <div id="errBox" class="error"></div>
 
-      <h3 style="margin-top:16px;">Listado de DJs</h3>
+      <h3 style="margin-top:16px;">Listado</h3>
       <table>
         <thead>
           <tr>
@@ -58,26 +42,31 @@
             <th>Nombre</th>
             <th>Instagram</th>
             <th>Bloqueo</th>
-            <th>Links rápidos</th>
-            <th>Acciones</th>
+            <th>Links</th>
+            <th>Eliminar</th>
           </tr>
         </thead>
         <tbody id="tbody"></tbody>
       </table>
-
-      <p class="small muted" style="margin-top:8px;">
-        “Bloqueo” deshabilita el acceso al <strong>panel del DJ</strong> en tiempo real.
-      </p>
     </section>
   </main>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
     import {
-      getFirestore, collection, onSnapshot, doc, setDoc, updateDoc
+      getFirestore, collection, onSnapshot, doc, setDoc, updateDoc, deleteDoc
     } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
 
-    // Usa tu misma config que ya funciona
+    // branding mínimo p/ logo
+    (function(){
+      const logo = document.getElementById("logo");
+      if (logo){
+        logo.src = "/assets/logo.png";
+        logo.onerror = ()=>{ logo.src = "/logo.png"; };
+      }
+      document.querySelectorAll("[data-brand-name]").forEach(el=> el.textContent="PonlaDj");
+    })();
+
     const firebaseConfig = {
       apiKey: "AIzaSyAJGgPddVWwKytKv8GlPvZ27vkqZfod-4U",
       authDomain: "dj-cantina-20.firebaseapp.com",
@@ -91,57 +80,27 @@
 
     const tbody   = document.getElementById("tbody");
     const saveBtn = document.getElementById("saveDj");
-    const cancelBtn = document.getElementById("cancelEdit");
     const djId    = document.getElementById("djId");
     const djName  = document.getElementById("djName");
     const djIG    = document.getElementById("djIG");
-    const djPass  = document.getElementById("djPass");
-    const errBox  = document.getElementById("errBox");
 
-    let editingId = null; // null = crear; string = id en edición
-
-    function showErr(e){
-      console.error(e);
-      errBox.textContent = (e && e.message) ? e.message : String(e);
-      errBox.style.display = "block";
-      alert(errBox.textContent);
-    }
-
-    function clearForm(){
-      djId.value = djName.value = djIG.value = djPass.value = "";
-      djId.readOnly = false;
-      editingId = null;
-      cancelBtn.style.display = "none";
-    }
-
-    cancelBtn.addEventListener("click", clearForm);
-
-    // Guardar / Actualizar
-    saveBtn.addEventListener("click", async () => {
-      errBox.style.display = "none";
-      const idInput = (djId.value||"").trim().toLowerCase();
-      if (!idInput) return alert("ID requerido (ej: dj-reet)");
-
+    saveBtn.onclick = async ()=>{
+      const id = (djId.value||"").trim().toLowerCase();
+      if (!id) return alert("ID requerido");
       const payload = {
-        name: (djName.value||"").trim() || idInput,
-        instagramUrl: (djIG.value||"").trim() || "",
-        blocked: false
+        name:(djName.value||"").trim()||id,
+        instagramUrl:(djIG.value||"").trim()||"",
+        blocked:false
       };
-      if ((djPass.value||"").trim()) payload.password = djPass.value.trim();
+      await setDoc(doc(db,"djs",id), payload, {merge:true});
+      djId.value = djName.value = djIG.value = "";
+      alert("DJ guardado");
+    };
 
-      try{
-        const targetId = editingId || idInput;
-        await setDoc(doc(db, "djs", targetId), payload, { merge:true });
-        alert(editingId ? "DJ actualizado" : "DJ guardado");
-        clearForm();
-      }catch(e){ showErr(e); }
-    });
-
-    // Listado + toggles + editar
-    onSnapshot(collection(db, "djs"), (snap) => {
+    onSnapshot(collection(db,"djs"), (snap)=>{
       tbody.innerHTML = "";
       const base = location.origin;
-      snap.forEach(docSnap => {
+      snap.forEach(docSnap=>{
         const d = docSnap.data() || {};
         const id = docSnap.id;
         const name = d.name || id;
@@ -154,55 +113,38 @@
           <td>${name}</td>
           <td>${ig ? `<a href="${ig}" target="_blank" rel="noopener">${ig}</a>`:"-"}</td>
           <td>
-            <label class="switch" title="Bloquear / Desbloquear panel del DJ">
-              <input type="checkbox" ${blocked ? "checked":""} data-dj="${id}">
+            <label class="switch">
+              <input type="checkbox" ${blocked?"checked":""} data-toggle="${id}">
               <span class="slider"></span>
             </label>
           </td>
           <td class="row-actions">
             <a class="btn secondary" href="${base}/index.html?dj=${id}${ig?`&ig=${encodeURIComponent(ig)}`:""}" target="_blank">🎵 Público</a>
-            <a class="btn secondary" href="${base}/dj.html?dj=${id}" target="_blank">🎧 Panel DJ</a>
+            <a class="btn secondary" href="${base}/dj.html?dj=${id}" target="_blank">🎧 Panel</a>
             <a class="btn secondary" href="${base}/history.html?dj=${id}" target="_blank">📊 Historial</a>
           </td>
-          <td class="row-actions">
-            <button class="btn" data-edit="${id}">Editar</button>
-          </td>
+          <td><button class="btn" data-del="${id}">Borrar</button></td>
         `;
         tbody.appendChild(tr);
       });
 
       // Toggle bloqueo
-      tbody.querySelectorAll('input[type="checkbox"][data-dj]').forEach(chk=>{
+      tbody.querySelectorAll('input[data-toggle]').forEach(chk=>{
         chk.onchange = async (e)=>{
-          errBox.style.display = "none";
-          const id = e.target.getAttribute("data-dj");
-          try{
-            await updateDoc(doc(db, "djs", id), { blocked: e.target.checked });
-          }catch(err){ showErr(err); e.target.checked = !e.target.checked; }
+          const id = e.target.getAttribute("data-toggle");
+          await updateDoc(doc(db,"djs",id), { blocked: e.target.checked });
         };
       });
 
-      // Editar
-      tbody.querySelectorAll('button[data-edit]').forEach(btn=>{
-        btn.onclick = (e)=>{
-          const id = e.target.getAttribute("data-edit");
-          // Busca la fila y toma los datos visibles
-          const row = e.target.closest("tr");
-          const name = row.children[1].textContent;
-          const aIG = row.children[2].querySelector("a");
-          const ig = aIG ? aIG.href : "";
-
-          djId.value = id;
-          djId.readOnly = true; // evitar cambiar el ID sin querer
-          djName.value = name;
-          djIG.value = ig;
-          djPass.value = ""; // por seguridad no rellenamos
-          editingId = id;
-          cancelBtn.style.display = "inline-flex";
-          window.scrollTo({ top: 0, behavior: "smooth" });
+      // Borrar DJ
+      tbody.querySelectorAll('button[data-del]').forEach(btn=>{
+        btn.onclick = async (e)=>{
+          const id = e.target.getAttribute("data-del");
+          if (!confirm(`¿Borrar DJ "${id}"?`)) return;
+          await deleteDoc(doc(db,"djs",id));
         };
       });
-    }, (err)=> showErr(err));
+    });
   </script>
 </body>
 </html>
