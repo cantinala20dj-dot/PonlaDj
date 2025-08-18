@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Panel DJ — PonlaDj</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <img id="logo" alt="Logo">
+      <div>
+        <h1 data-brand-name>PonlaDj</h1>
+        <p>Panel del DJ — DJ: <strong id="unitTag">general</strong></p>
+      </div>
+    </header>
+
+    <section class="card">
+      <div style="display:flex; gap:8px; align-items:center; margin-bottom:10px;">
+        <input type="password" id="djPass" placeholder="Contraseña DJ"
+               style="flex:1;" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" />
+        <button class="btn" id="loginBtn">Entrar</button>
+      </div>
+
+      <!-- Aviso de bloqueo (opcional) -->
+      <div id="blockNotice" style="display:none; margin:8px 0; color:#ffb4b4;">
+        ⚠️ Panel bloqueado por el administrador para este DJ.
+      </div>
+
+      <ul id="requests"></ul>
+    </section>
+  </main>
+
+  <script type="module" src="branding.js"></script>
+  <script type="module" src="djApp.js"></script>
+  <script>
+    const p = new URLSearchParams(location.search);
+    document.getElementById('unitTag').textContent = p.get('dj') || 'general';
+  </script>
+</body>
+</html>
