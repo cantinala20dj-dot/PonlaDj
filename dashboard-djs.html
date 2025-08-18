@@ -13,6 +13,8 @@
     .row-actions{ display:flex; gap:8px; flex-wrap:wrap; }
     .header img#logo{ width:56px; height:56px; object-fit:cover; border-radius:12px; border:1px solid #2c2d36; }
     .muted{ color:#b3b3b9 }
+    .inputs{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+    .inputs input{ padding:10px 12px; border-radius:8px; border:1px solid #2a2b35; background:#0f1015; color:#eee; }
   </style>
 </head>
 <body>
@@ -21,16 +23,17 @@
       <img id="logo" alt="Logo">
       <div>
         <h1 data-brand-name>PonlaDj</h1>
-        <p class="muted">Activa/Desactiva y borra DJs. Links rápidos.</p>
+        <p class="muted">Crear/activar/bloquear y borrar DJs.</p>
       </div>
     </header>
 
     <section class="card">
       <h3>Crear DJ</h3>
-      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+      <div class="inputs">
         <input id="djId"   placeholder="ID (ej: 0001 o dj-reet)"/>
         <input id="djName" placeholder="Nombre (ej: DJ Reet)"/>
         <input id="djIG"   placeholder="Instagram URL (opcional)"/>
+        <input id="djPass" placeholder="Contraseña del DJ (opcional)"/>
         <button class="btn" id="saveDj">Guardar</button>
       </div>
 
@@ -48,6 +51,10 @@
         </thead>
         <tbody id="tbody"></tbody>
       </table>
+      <p class="muted" style="margin-top:8px;">
+        *La contraseña por DJ se guarda en Firestore (campo <code>password</code>) pero no se muestra aquí por seguridad.
+        El panel del DJ actualmente usa la contraseña maestra <strong>Dj20cantina</strong>.
+      </p>
     </section>
   </main>
 
@@ -57,7 +64,7 @@
       getFirestore, collection, onSnapshot, doc, setDoc, updateDoc, deleteDoc
     } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
 
-    // branding mínimo p/ logo
+    // branding mínimo p/ logo y marca
     (function(){
       const logo = document.getElementById("logo");
       if (logo){
@@ -83,7 +90,9 @@
     const djId    = document.getElementById("djId");
     const djName  = document.getElementById("djName");
     const djIG    = document.getElementById("djIG");
+    const djPass  = document.getElementById("djPass");
 
+    // Crear/actualizar DJ (incluye password)
     saveBtn.onclick = async ()=>{
       const id = (djId.value||"").trim().toLowerCase();
       if (!id) return alert("ID requerido");
@@ -92,11 +101,15 @@
         instagramUrl:(djIG.value||"").trim()||"",
         blocked:false
       };
+      const pass = (djPass.value||"").trim();
+      if (pass) payload.password = pass;  // ← guarda contraseña si la escribiste
+
       await setDoc(doc(db,"djs",id), payload, {merge:true});
-      djId.value = djName.value = djIG.value = "";
+      djId.value = djName.value = djIG.value = djPass.value = "";
       alert("DJ guardado");
     };
 
+    // Tabla + acciones
     onSnapshot(collection(db,"djs"), (snap)=>{
       tbody.innerHTML = "";
       const base = location.origin;
