@@ -1,23 +1,62 @@
-// branding.js — Configuración de marca y DJ
-const BRAND = {
+// branding.js — fija DJ/UNIT desde ?dj= y pone logo + Instagram
+export let UNIT_ID = "general";       // ← se sobreescribe con ?dj=
+export let DJ_DISPLAY_NAME = "";
+
+export const BRAND = {
   name: "PonlaDj",
-  logo: "/logo.png", // cambia tu logo en /public/assets/logo.png
-  instagramUrl: "https://instagram.com/ponladj", // editable
-  djId: "general" // se puede sobrescribir con ?dj=John
+  logo: "/logo.png",           // ← intenta assets…
+  instagramUrl: "https://instagram.com/ponladj"
 };
 
-(function initBrand() {
+import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAJGgPddVWwKytKv8GlPvZ27vkqZfod-4U",
+  authDomain: "dj-cantina-20.firebaseapp.com",
+  projectId: "dj-cantina-20",
+  storageBucket: "dj-cantina-20.firebasestorage.app",
+  messagingSenderId: "777157429108",
+  appId: "1:777157429108:web:de2efae209dcca67228e21"
+};
+const app = initializeApp(firebaseConfig);
+const db  = getFirestore(app);
+
+(function initBrand(){
   const p = new URLSearchParams(location.search);
-  if (p.get("dj")) BRAND.djId = p.get("dj");
-  if (p.get("ig")) BRAND.instagramUrl = p.get("ig");
+  UNIT_ID = (p.get("dj") || "general").toLowerCase();
+  const igOverride = p.get("ig");
 
-  document.addEventListener("DOMContentLoaded", () => {
-    document.querySelectorAll("[data-brand-name]").forEach(el => (el.textContent = BRAND.name));
+  document.addEventListener("DOMContentLoaded", async ()=>{
+    // Logo con fallback si no existe /assets/logo.png
+    const logo = document.getElementById("logo");
+    if (logo){
+      logo.src = BRAND.logo;
+      logo.onerror = ()=>{ logo.src = "/logo.png"; }; // fallback raíz
+    }
 
-    const logoEl = document.getElementById("logo");
-    if (logoEl) logoEl.src = BRAND.logo;
+    // Nombre marca
+    document.querySelectorAll("[data-brand-name]").forEach(el => el.textContent = BRAND.name);
 
-    document.querySelectorAll("a[data-ig]").forEach(a => (a.href = BRAND.instagramUrl));
+    // Mostrar nombre humano del DJ si existe
+    let display = UNIT_ID;
+    let ig = igOverride || BRAND.instagramUrl;
+
+    try{
+      if (UNIT_ID !== "general"){
+        const snap = await getDoc(doc(db, "djs", UNIT_ID));
+        if (snap.exists()){
+          const d = snap.data();
+          if (d.name) display = d.name;
+          if (!igOverride && d.instagramUrl) ig = d.instagramUrl;
+        }
+      }
+    }catch(e){ console.warn("DJ meta", e); }
+
+    const tag = document.getElementById("unitTag") || document.getElementById("djName");
+    if (tag) tag.textContent = display;
+    document.querySelectorAll("a[data-ig]").forEach(a => a.href = ig);
+
+    DJ_DISPLAY_NAME = display;
   });
 })();
-export { BRAND };
