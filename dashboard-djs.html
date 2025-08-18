@@ -21,6 +21,18 @@
   </style>
 </head>
 <body>
+  <script>
+    // Contraseña fija para entrar al Dashboard
+    const DASHBOARD_PASSWORD = "1985";
+
+    // Solicita contraseña al abrir la página
+    const userPass = prompt("🔒 Ingresa la contraseña para acceder al Dashboard:");
+
+    if (userPass !== DASHBOARD_PASSWORD) {
+      alert("❌ Acceso denegado. Contraseña incorrecta.");
+      window.location.href = "index.html"; // Redirige si falla
+    }
+  </script>
   <main class="container">
     <header class="header">
       <img id="logo" alt="Logo">
