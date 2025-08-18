@@ -1,3 +1,4 @@
+// app.js — Sugerencias YA con iTunes directo + fallback de recientes
 import { BRAND, UNIT_ID } from "./branding.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
 import {
@@ -21,7 +22,7 @@ const suggestions = document.getElementById("suggestions");
 const sendBtn = document.getElementById("sendSong");
 const status = document.getElementById("status");
 
-// Fallback local: últimas solicitudes de este DJ
+// cache de recientes por DJ (fallback)
 let recent = [];
 onSnapshot(query(collection(db,"requests"), orderBy("timestamp","desc"), limit(150)), (snap)=>{
   recent = [];
@@ -38,32 +39,26 @@ onSnapshot(query(collection(db,"requests"), orderBy("timestamp","desc"), limit(1
 });
 
 function debounce(fn, wait){ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a), wait); } }
-
-async function fetchJSON(url){
-  const r = await fetch(url);
-  if (!r.ok) return null;
-  return r.json().catch(()=>null);
-}
+async function fetchJSON(url){ try{ const r = await fetch(url); if(!r.ok) return null; return await r.json(); }catch{ return null; } }
 
 async function fetchSuggestions(q){
-  // 1) Spotify
-  try{
-    const s = await fetchJSON(`/api/searchSpotify?q=${encodeURIComponent(q)}`);
-    if (s && Array.isArray(s.results) && s.results.length) return s.results;
-  }catch(e){ /* sigue */ }
+  // 1) iTunes directo (no requiere claves)
+  const it = await fetchJSON(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&limit=8`);
+  if (it && Array.isArray(it.results) && it.results.length){
+    const results = it.results.map(itm => ({
+      id: String(itm.trackId || itm.collectionId || itm.artistId || ""),
+      name: itm.trackName || "",
+      artist: itm.artistName || ""
+    })).filter(r => r.name);
+    if (results.length) return results;
+  }
 
-  // 2) iTunes (sin claves)
-  try{
-    const i = await fetchJSON(`/api/searchiTunes?q=${encodeURIComponent(q)}`);
-    if (i && Array.isArray(i.results) && i.results.length) return i.results;
-  }catch(e){ /* sigue */ }
-
-  // 3) recientes (fallback)
+  // 2) fallback recientes
   const ql = q.toLowerCase();
   const dedup = new Map();
   recent.forEach(r=>{
-    const hay = (r.name||"").toLowerCase().includes(ql) || (r.artist||"").toLowerCase().includes(ql);
-    if (hay){
+    const hit = (r.name||"").toLowerCase().includes(ql) || (r.artist||"").toLowerCase().includes(ql);
+    if (hit){
       const key = `${r.name}|||${r.artist}`.toLowerCase();
       if (!dedup.has(key)) dedup.set(key, r);
     }
