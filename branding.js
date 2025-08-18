@@ -1,14 +1,13 @@
-// branding.js — fija DJ/UNIT desde ?dj= y pone logo + Instagram
-export let UNIT_ID = "general";       // ← se sobreescribe con ?dj=
+// branding.js — fija DJ/UNIT desde ?dj= y pone logo + Instagram (init seguro)
+export let UNIT_ID = "general";
 export let DJ_DISPLAY_NAME = "";
-
 export const BRAND = {
   name: "PonlaDj",
-  logo: "/logo.png",           // ← intenta assets…
+  logo: "/assets/logo.png",              // sube tu logo aquí; hay fallback a /logo.png
   instagramUrl: "https://instagram.com/ponladj"
 };
 
-import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
 import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -19,7 +18,9 @@ const firebaseConfig = {
   messagingSenderId: "777157429108",
   appId: "1:777157429108:web:de2efae209dcca67228e21"
 };
-const app = initializeApp(firebaseConfig);
+
+// ⬇️ init seguro (no crashea si ya existe)
+const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const db  = getFirestore(app);
 
 (function initBrand(){
@@ -28,17 +29,16 @@ const db  = getFirestore(app);
   const igOverride = p.get("ig");
 
   document.addEventListener("DOMContentLoaded", async ()=>{
-    // Logo con fallback si no existe /assets/logo.png
+    // Logo + fallback
     const logo = document.getElementById("logo");
     if (logo){
       logo.src = BRAND.logo;
-      logo.onerror = ()=>{ logo.src = "/logo.png"; }; // fallback raíz
+      logo.onerror = ()=>{ logo.src = "/logo.png"; };   // si no existe /assets/logo.png
     }
-
-    // Nombre marca
+    // Nombre de marca
     document.querySelectorAll("[data-brand-name]").forEach(el => el.textContent = BRAND.name);
 
-    // Mostrar nombre humano del DJ si existe
+    // Nombre del DJ e IG desde Firestore (djs/{UNIT_ID})
     let display = UNIT_ID;
     let ig = igOverride || BRAND.instagramUrl;
 
