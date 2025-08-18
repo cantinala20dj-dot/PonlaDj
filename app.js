@@ -1,5 +1,5 @@
 import { BRAND, UNIT_ID } from "./branding.js";
-import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
 import {
   getFirestore, collection, addDoc, serverTimestamp,
   query, orderBy, limit, onSnapshot
@@ -13,9 +13,12 @@ const firebaseConfig = {
   messagingSenderId: "777157429108",
   appId: "1:777157429108:web:de2efae209dcca67228e21"
 };
-const app = initializeApp(firebaseConfig);
+
+// ⬇️ init seguro
+const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
+// DOM
 const input = document.getElementById("songSearch");
 let suggestions = document.getElementById("suggestions");
 const sendBtn = document.getElementById("sendSong");
@@ -102,16 +105,19 @@ sendBtn.addEventListener("click", async ()=>{
     await addDoc(collection(db, "requests"), {
       song, artist, spotifyId,
       status: "pending",
-      unitId: UNIT_ID,              // ← CLAVE para que el DJ vea su cola
+      unitId: UNIT_ID,              // ← CLAVE para que el Panel DJ lo vea
       timestamp: serverTimestamp()
     });
-    status.textContent = "✅ Enviado con éxito. ¡Dale like a nuestro Instagram!";
-    if (window._toast) window._toast("✅ ¡Solicitud enviada!");
-    input.value = ""; input.dataset.spotifyId = ""; input.dataset.artist = "";
-    suggestions.innerHTML = ""; suggestions.style.display = "none";
   }catch(e){
-    console.error(e); status.textContent = "❌ Error al enviar (revisa Reglas de Firestore).";
+    console.error("Firestore addDoc error:", e);
+    status.textContent = "❌ Error al enviar (revisa reglas/índice).";
+    return;
   }
+
+  status.textContent = "✅ Enviado con éxito. ¡Dale like a nuestro Instagram!";
+  if (window._toast) window._toast("✅ ¡Solicitud enviada!");
+  input.value = ""; input.dataset.spotifyId = ""; input.dataset.artist = "";
+  suggestions.innerHTML = ""; suggestions.style.display = "none";
 });
 
 document.addEventListener("click",(e)=>{
