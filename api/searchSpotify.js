@@ -11,9 +11,7 @@ async function getToken() {
   const clientId = process.env.SPOTIFY_CLIENT_ID;
   const clientSecret = process.env.SPOTIFY_CLIENT_SECRET;
 
-  if (!clientId || !clientSecret) {
-    return null; // sin credenciales -> no se puede sugerir
-  }
+  if (!clientId || !clientSecret) return null;
 
   const resp = await fetch("https://accounts.spotify.com/api/token", {
     method: "POST",
@@ -36,10 +34,7 @@ export default async function handler(req, res) {
     if (!q) return res.status(200).json({ results: [] });
 
     const token = await getToken();
-    if (!token) {
-      // sin credenciales -> responde vacío para no romper UI
-      return res.status(200).json({ results: [] });
-    }
+    if (!token) return res.status(200).json({ results: [] });
 
     const sp = await fetch(`https://api.spotify.com/v1/search?type=track&limit=8&q=${encodeURIComponent(q)}`, {
       headers: { Authorization: `Bearer ${token}` }
@@ -57,7 +52,6 @@ export default async function handler(req, res) {
       artist: (t.artists && t.artists.map(a=>a.name).join(", ")) || ""
     }));
 
-    // CORS no es necesario si llamas desde el mismo dominio, pero no estorba:
     res.setHeader("Access-Control-Allow-Origin", "*");
     return res.status(200).json({ results });
   } catch (e) {
