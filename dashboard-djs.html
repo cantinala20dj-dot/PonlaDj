@@ -3,12 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <title>Dashboard de DJs — PonlaDj</title>
+
+  <!-- Fuente + estilos base -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Usa tu mismo style.css del proyecto -->
   <link rel="stylesheet" href="style.css" />
+
+  <!-- Estilos mínimos extra para tabla y switch -->
   <style>
-    body{ font-family:"Poppins", system-ui, -apple-system, Segoe UI, Roboto, Arial; align-items:flex-start; justify-content:flex-start; }
+    body{ font-family:"Poppins", system-ui, -apple-system, Segoe UI, Roboto, Arial;
+          align-items:flex-start; justify-content:flex-start; }
     .container{ max-width:1100px; }
     table{ width:100%; border-collapse: collapse; }
     th, td{ border:1px solid #2a2b35; padding:8px; font-size:14px; }
@@ -19,60 +26,61 @@
     .slider:before{ position:absolute; content:""; height:18px; width:18px; left:3px; top:3px; background:white; transition:.2s; border-radius:50%; }
     input:checked + .slider{ background:#22c55e; }
     input:checked + .slider:before{ transform:translateX(22px); }
-    .muted{ color:#b3b3b9 }
     .row-actions{ display:flex; gap:8px; flex-wrap:wrap; }
     .row-actions a{ font-size:12px; }
+    .muted{ color:#b3b3b9 }
     .small{ font-size:12px; }
+    .form-row{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+    .form-row input{ background:#121218; color:#ececec; border:1px solid #2a2b35; border-radius:10px; padding:10px 12px; }
   </style>
 </head>
 <body>
   <main class="container">
     <header class="header">
-      <img id="logo" alt="Logo">
+      <img id="logo" alt="Logo" src="/assets/logo.png">
       <div>
         <h1 data-brand-name>PonlaDj</h1>
-        <p class="muted">Activa/Desactiva DJs, copia links y edita Instagram</p>
+        <p class="muted">Crea/edita DJs, activa/desactiva acceso y copia links rápidos</p>
       </div>
     </header>
 
-  <section class="card">
-  <h2>Control de DJs</h2>
-  <ul id="djList"></ul>
-</section>
+    <section class="card">
+      <h3>Crear / editar DJ</h3>
+      <div class="form-row">
+        <input id="djId"   placeholder="ID (ej: dj-reet)" />
+        <input id="djName" placeholder="Nombre (ej: DJ Reet)" />
+        <input id="djIG"   placeholder="Instagram URL (opcional)" />
+        <input id="djPass" placeholder="Password (opcional, si vacío usa 'Dj20cantina')" />
+        <button class="btn" id="saveDj">Guardar</button>
+      </div>
+      <p class="small muted">El ID será el que uses en la URL (?dj=tu-id). La contraseña aplica al panel de ese DJ.</p>
 
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
-import { getFirestore, collection, onSnapshot, updateDoc, doc } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
+      <h3 style="margin-top:16px;">Listado de DJs</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>DJ (id)</th>
+            <th>Nombre</th>
+            <th>Instagram</th>
+            <th>Bloqueo</th>
+            <th>Links rápidos</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
 
-const firebaseConfig = { /* tu config */ };
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
-
-const djList = document.getElementById("djList");
-
-onSnapshot(collection(db, "djs"), (snapshot) => {
-  djList.innerHTML = "";
-  snapshot.forEach((docSnap) => {
-    const data = docSnap.data();
-    const li = document.createElement("li");
-    li.textContent = `${data.name} — ${data.active ? "🟢 Activo" : "🔴 Bloqueado"}`;
-
-    const toggleBtn = document.createElement("button");
-    toggleBtn.textContent = data.active ? "Desactivar" : "Activar";
-    toggleBtn.className = "btn";
-    toggleBtn.onclick = async () => {
-      await updateDoc(doc(db, "djs", docSnap.id), { active: !data.active });
-    };
-
-    li.appendChild(toggleBtn);
-    djList.appendChild(li);
-  });
-});
-
+      <p class="small muted" style="margin-top:8px;">
+        “Bloqueo” deshabilita el acceso al <strong>panel del DJ</strong> en tiempo real. El público puede seguir enviando (si tú quieres cambiar eso, me dices y lo ajustamos).
+      </p>
+    </section>
+  </main>
 
   <script type="module">
+    // --- Firebase (usa tu misma config del proyecto) ---
     import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
-    import { getFirestore, collection, onSnapshot, doc, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
+    import {
+      getFirestore, collection, onSnapshot, doc, setDoc, updateDoc
+    } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyAJGgPddVWwKytKv8GlPvZ27vkqZfod-4U",
@@ -85,16 +93,18 @@ onSnapshot(collection(db, "djs"), (snapshot) => {
     const app = initializeApp(firebaseConfig);
     const db  = getFirestore(app);
 
-    const tbody = document.getElementById("tbody");
+    // --- DOM ---
+    const tbody   = document.getElementById("tbody");
     const saveBtn = document.getElementById("saveDj");
-    const djId   = document.getElementById("djId");
-    const djName = document.getElementById("djName");
-    const djIG   = document.getElementById("djIG");
-    const djPass = document.getElementById("djPass");
+    const djId    = document.getElementById("djId");
+    const djName  = document.getElementById("djName");
+    const djIG    = document.getElementById("djIG");
+    const djPass  = document.getElementById("djPass");
 
+    // Crear / Editar DJ
     saveBtn.addEventListener("click", async () => {
       const id = (djId.value||"").trim().toLowerCase();
-      if(!id) return alert("ID requerido (ej: dj-john)");
+      if(!id) return alert("ID requerido (ej: dj-reet)");
       const payload = {
         name: (djName.value||"").trim() || id,
         instagramUrl: (djIG.value||"").trim() || "",
@@ -106,11 +116,12 @@ onSnapshot(collection(db, "djs"), (snapshot) => {
       alert("DJ guardado");
     });
 
+    // Listado + toggles en tiempo real
     onSnapshot(collection(db, "djs"), (snap) => {
       tbody.innerHTML = "";
       const base = location.origin;
       snap.forEach(docSnap => {
-        const d = docSnap.data();
+        const d = docSnap.data() || {};
         const id = docSnap.id;
         const name = d.name || id;
         const ig = d.instagramUrl || "";
@@ -122,7 +133,7 @@ onSnapshot(collection(db, "djs"), (snapshot) => {
           <td>${name}</td>
           <td>${ig ? `<a href="${ig}" target="_blank" rel="noopener">${ig}</a>`:"-"}</td>
           <td>
-            <label class="switch">
+            <label class="switch" title="Bloquear / Desbloquear panel del DJ">
               <input type="checkbox" ${blocked ? "checked":""} data-dj="${id}">
               <span class="slider"></span>
             </label>
@@ -136,6 +147,7 @@ onSnapshot(collection(db, "djs"), (snapshot) => {
         tbody.appendChild(tr);
       });
 
+      // Activar/desactivar (bloqueo)
       tbody.querySelectorAll('input[type="checkbox"][data-dj]').forEach(chk=>{
         chk.onchange = async (e)=>{
           const id = e.target.getAttribute("data-dj");
