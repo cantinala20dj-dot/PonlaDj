@@ -1,32 +1,23 @@
-// branding.js — PonlaDj (multi-DJ con ?dj=)
+// branding.js — Configuración de marca y DJ
 const BRAND = {
-  id: "ponladj",
   name: "PonlaDj",
-  logo: "/assets/logo.png",                  // cambia si tu logo está en otra ruta
-  instagramUrl: "https://instagram.com/ponladj",
-  blocked: false
+  logo: "/assets/logo.png", // cambia tu logo en /public/assets/logo.png
+  instagramUrl: "https://instagram.com/ponladj", // editable
+  djId: "general" // se puede sobrescribir con ?dj=John
 };
-
-// Para compatibilidad con el resto del código, tratamos el DJ como "unit"
-let UNIT_ID = "general";
 
 (function initBrand() {
   const p = new URLSearchParams(location.search);
-  const dj = (p.get("dj") || "general").toLowerCase();
-  const ig = p.get("ig");
-
-  UNIT_ID = dj; // ahora unitId = djId
+  if (p.get("dj")) BRAND.djId = p.get("dj");
+  if (p.get("ig")) BRAND.instagramUrl = p.get("ig");
 
   document.addEventListener("DOMContentLoaded", () => {
-    document.querySelectorAll("[data-brand-name]").forEach(el => el.textContent = BRAND.name);
-    const logoEl = document.getElementById("logo"); if (logoEl) logoEl.src = BRAND.logo;
+    document.querySelectorAll("[data-brand-name]").forEach(el => (el.textContent = BRAND.name));
 
-    const igUrl = ig || BRAND.instagramUrl;
-    document.querySelectorAll("a[data-ig]").forEach(a => (a.href = igUrl));
+    const logoEl = document.getElementById("logo");
+    if (logoEl) logoEl.src = BRAND.logo;
 
-    const tag = document.getElementById("unitTag");
-    if (tag) tag.textContent = dj || "general";
+    document.querySelectorAll("a[data-ig]").forEach(a => (a.href = BRAND.instagramUrl));
   });
 })();
-
-export { BRAND, UNIT_ID };
+export { BRAND };
