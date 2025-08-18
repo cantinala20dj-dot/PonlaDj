@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Dashboard de DJs — PonlaDj</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    body{ font-family:"Poppins", system-ui, -apple-system, Segoe UI, Roboto, Arial; align-items:flex-start; justify-content:flex-start; }
+    .container{ max-width:1100px; }
+    table{ width:100%; border-collapse: collapse; }
+    th, td{ border:1px solid #2a2b35; padding:8px; font-size:14px; }
+    th{ background:#1b1c23; color:#e8e8ee; text-align:left; }
+    .switch{ position:relative; display:inline-block; width:46px; height:24px; }
+    .switch input{ opacity:0; width:0; height:0; }
+    .slider{ position:absolute; cursor:pointer; inset:0; background:#444; transition:.2s; border-radius:999px; }
+    .slider:before{ position:absolute; content:""; height:18px; width:18px; left:3px; top:3px; background:white; transition:.2s; border-radius:50%; }
+    input:checked + .slider{ background:#22c55e; }
+    input:checked + .slider:before{ transform:translateX(22px); }
+    .muted{ color:#b3b3b9 }
+    .row-actions{ display:flex; gap:8px; flex-wrap:wrap; }
+    .row-actions a{ font-size:12px; }
+    .small{ font-size:12px; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <img id="logo" alt="Logo">
+      <div>
+        <h1 data-brand-name>PonlaDj</h1>
+        <p class="muted">Activa/Desactiva DJs, copia links y edita Instagram</p>
+      </div>
+    </header>
+
+    <section class="card">
+      <h3>Crear/editar DJ</h3>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+        <input id="djId" placeholder="ID (ej: dj-john)" />
+        <input id="djName" placeholder="Nombre (ej: DJ John)" />
+        <input id="djIG" placeholder="Instagram URL (opcional)" />
+        <input id="djPass" placeholder="Password (default Dj20cantina)" />
+        <button class="btn" id="saveDj">Guardar</button>
+      </div>
+
+      <h3>Listado de DJs</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>DJ (id)</th>
+            <th>Nombre</th>
+            <th>Instagram</th>
+            <th>Bloqueo</th>
+            <th>Links rápidos</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <p class="small muted" style="margin-top:8px;">
+        Bloqueo = desactiva el acceso al panel del DJ en tiempo real.
+      </p>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+    import { getFirestore, collection, onSnapshot, doc, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAJGgPddVWwKytKv8GlPvZ27vkqZfod-4U",
+      authDomain: "dj-cantina-20.firebaseapp.com",
+      projectId: "dj-cantina-20",
+      storageBucket: "dj-cantina-20.firebasestorage.app",
+      messagingSenderId: "777157429108",
+      appId: "1:777157429108:web:de2efae209dcca67228e21"
+    };
+    const app = initializeApp(firebaseConfig);
+    const db  = getFirestore(app);
+
+    const tbody = document.getElementById("tbody");
+    const saveBtn = document.getElementById("saveDj");
+    const djId   = document.getElementById("djId");
+    const djName = document.getElementById("djName");
+    const djIG   = document.getElementById("djIG");
+    const djPass = document.getElementById("djPass");
+
+    saveBtn.addEventListener("click", async () => {
+      const id = (djId.value||"").trim().toLowerCase();
+      if(!id) return alert("ID requerido (ej: dj-john)");
+      const payload = {
+        name: (djName.value||"").trim() || id,
+        instagramUrl: (djIG.value||"").trim() || "",
+        blocked: false
+      };
+      if ((djPass.value||"").trim()) payload.password = djPass.value.trim();
+      await setDoc(doc(db, "djs", id), payload, { merge:true });
+      djId.value = djName.value = djIG.value = djPass.value = "";
+      alert("DJ guardado");
+    });
+
+    onSnapshot(collection(db, "djs"), (snap) => {
+      tbody.innerHTML = "";
+      const base = location.origin;
+      snap.forEach(docSnap => {
+        const d = docSnap.data();
+        const id = docSnap.id;
+        const name = d.name || id;
+        const ig = d.instagramUrl || "";
+        const blocked = !!d.blocked;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${id}</td>
+          <td>${name}</td>
+          <td>${ig ? `<a href="${ig}" target="_blank" rel="noopener">${ig}</a>`:"-"}</td>
+          <td>
+            <label class="switch">
+              <input type="checkbox" ${blocked ? "checked":""} data-dj="${id}">
+              <span class="slider"></span>
+            </label>
+          </td>
+          <td class="row-actions">
+            <a class="btn secondary" href="${base}/index.html?dj=${id}${ig?`&ig=${encodeURIComponent(ig)}`:""}" target="_blank">🎵 Público</a>
+            <a class="btn secondary" href="${base}/dj.html?dj=${id}" target="_blank">🎧 Panel DJ</a>
+            <a class="btn secondary" href="${base}/history.html?dj=${id}" target="_blank">📊 Historial</a>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll('input[type="checkbox"][data-dj]').forEach(chk=>{
+        chk.onchange = async (e)=>{
+          const id = e.target.getAttribute("data-dj");
+          await updateDoc(doc(db, "djs", id), { blocked: e.target.checked });
+        };
+      });
+    });
+  </script>
+</body>
+</html>
